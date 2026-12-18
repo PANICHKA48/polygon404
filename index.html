@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Полигон 404 — Лаборатория цифровых экспериментов</title>
+  <meta name="description" content="Интерактивные симуляции, физические баттлы и мини-игры, созданные по идеям подписчиков." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Manrope:wght@400;600;700&family=Unbounded:wght@700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Manrope', 'sans-serif'],
+            display: ['Unbounded', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #06080d;
+      color: #f1f5f9;
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(249, 115, 22, 0.22), transparent 42%),
+        radial-gradient(circle at 82% 85%, rgba(56, 189, 248, 0.08), transparent 45%),
+        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+    }
+    @media (max-width: 768px) {
+      body {
+        background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px !important;
+        background-attachment: scroll !important;
+      }
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(17, 21, 33, 0.92), rgba(10, 13, 22, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 1px 0 rgba(251, 146, 60, 0.42);
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(249, 115, 22, 0.55);
+    }
+    .btn-shimmer {
+      background: linear-gradient(135deg, #f97316, #fb923c);
+      color: #06080d;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body class="min-h-[100dvh] flex flex-col justify-between selection:bg-orange-500 selection:text-black">
+  <div class="max-w-4xl w-full mx-auto px-4 py-10">
+    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-orange-500/20 pb-7 mb-8">
+      <div>
+        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-orange-500/10 border border-orange-500/30 text-orange-400 font-mono text-xs mb-3">
+          <span class="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span> POLYGON_404 // ONLINE
+        </div>
+        <h1 class="font-display text-3xl sm:text-4xl font-black tracking-tight text-white">
+          ПОЛИГОН <span class="text-orange-500">404</span>
+        </h1>
+        <p class="text-sm text-slate-400 mt-1.5">Интерактивные симуляции и мини-игры по идеям подписчиков</p>
+      </div>
+      <a id="tg-link" href="#" target="_blank" rel="noopener" class="btn-shimmer px-5 py-3 rounded-xl text-sm text-center shadow-lg shadow-orange-500/20 hover:brightness-110 transition">
+        Предложить идею в ТГ →
+      </a>
+    </header>
+
+    <main id="grid" class="grid gap-5 sm:grid-cols-2"></main>
+  </div>
+
+  <footer class="border-t border-white/10 py-6 text-center text-xs text-slate-500 font-mono">
+    © 2026 ПОЛИГОН 404 — ЛАБОРАТОРИЯ ЭКСПЕРИМЕНТОВ
+  </footer>
+
+  <script src="experiments.js"></script>
+  <script>
+    // Подставь свой актуальный юзернейм канала вместо tab_secret при необходимости
+    document.getElementById('tg-link').href = 'https://t.me/' + 'polygon404';
+
+    const grid = document.getElementById('grid');
+    EXPERIMENTS.forEach(exp => {
+      const card = document.createElement('a');
+      card.href = `lab.html?id=${encodeURIComponent(exp.id)}`;
+      card.className = 'card block p-5 rounded-2xl group';
+      card.innerHTML = `
+        <div class="flex justify-between items-center font-mono text-xs text-orange-400 mb-2.5">
+          <span>${exp.day}</span>
+          <span class="text-slate-500 group-hover:text-orange-400 transition">Запустить →</span>
+        </div>
+        <h2 class="font-display text-lg font-bold text-white mb-2">${exp.title}</h2>
+        <p class="text-xs text-slate-400 leading-relaxed mb-4">${exp.desc}</p>
+        <div class="text-[11px] font-mono text-slate-500">Идея: <span class="text-slate-300">${exp.author}</span></div>
+      `;
+      grid.appendChild(card);
+    });
+  </script>
+</body>
+</html>

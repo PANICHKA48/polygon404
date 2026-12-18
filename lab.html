@@ -1,0 +1,128 @@
+﻿<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Полигон 404 — Эксперимент</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;800&family=Manrope:wght@500;700&family=Unbounded:wght@800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Manrope', 'sans-serif'],
+            display: ['Unbounded', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #06080d;
+      color: #f1f5f9;
+      touch-action: manipulation;
+      overscroll-behavior: none;
+    }
+  </style>
+</head>
+<body class="min-h-[100dvh] flex flex-col items-center justify-center p-3">
+  <div id="top-bar" class="w-full max-w-[420px] flex items-center justify-between mb-2">
+    <a href="index.html" class="text-xs font-mono text-slate-400 hover:text-orange-400 transition">← Все сезоны</a>
+    <span id="exp-day" class="text-xs font-mono text-orange-400 font-bold"></span>
+  </div>
+
+  <!-- Переключатель дней эволюции -->
+  <div id="version-bar" class="w-full max-w-[420px] flex flex-wrap gap-1.5 mb-2.5"></div>
+
+  <div class="relative w-full max-w-[420px] aspect-[9/16] bg-[#0a0d15] border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
+    <div class="absolute top-5 left-0 right-0 text-center pointer-events-none px-4 z-10">
+      <div id="studio-badge" class="hidden inline-block px-2 py-0.5 text-[10px] font-mono bg-red-500/20 text-red-400 border border-red-500/40 rounded mb-1.5">REC // 9:16</div>
+      <h1 id="exp-title" class="font-display text-lg sm:text-xl font-black tracking-wide text-white uppercase drop-shadow"></h1>
+      <p id="exp-sub" class="text-xs font-mono text-orange-400/90 mt-1"></p>
+    </div>
+
+    <canvas id="sim-canvas" class="w-full h-full block"></canvas>
+
+    <div id="controls" class="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-2 z-10">
+      <button id="btn-reset" class="px-3 py-2 bg-slate-900/90 hover:bg-slate-800 border border-white/15 text-xs font-mono rounded-xl">Сброс</button>
+      <button id="btn-sound" class="px-3 py-2 bg-slate-900/90 hover:bg-slate-800 border border-white/15 text-xs font-mono rounded-xl">Звук: ВКЛ</button>
+      <a id="tg-btn" href="#" target="_blank" rel="noopener" class="px-3.5 py-2 bg-orange-500 text-black font-extrabold text-xs rounded-xl">Идея в ТГ</a>
+    </div>
+  </div>
+
+  <script src="experiments.js"></script>
+  <script>
+    document.getElementById('tg-btn').href = 'https://t.me/' + 'polygon404';
+    const params = new URLSearchParams(location.search);
+    const reqId = params.get('id');
+    const isStudio = params.get('studio') === '1';
+
+    const current = EXPERIMENTS.find(e => e.id === reqId) || EXPERIMENTS[0];
+    const versions = current.versions || [{ v: 1, label: 'День 1', note: current.author }];
+    const reqV = parseInt(params.get('v'), 10);
+    const activeVer = versions.find(item => item.v === reqV) || versions[versions.length - 1];
+
+    window.SIM_VERSION = activeVer.v;
+
+    document.getElementById('exp-day').textContent = `${current.day} // ${activeVer.label}`;
+    document.getElementById('exp-title').textContent = current.title;
+    document.getElementById('exp-sub').textContent = activeVer.note;
+
+    // Рисуем кнопки версий
+    const vBar = document.getElementById('version-bar');
+    versions.forEach(ver => {
+      const btn = document.createElement('a');
+      btn.href = `lab.html?id=${encodeURIComponent(current.id)}&v=${ver.v}${isStudio ? '&studio=1' : ''}`;
+      const isActive = ver.v === activeVer.v;
+      btn.className = isActive
+        ? 'px-2.5 py-1 rounded-lg bg-orange-500 text-black font-mono font-bold text-xs'
+        : 'px-2.5 py-1 rounded-lg bg-slate-900 border border-white/10 text-slate-400 hover:text-white font-mono text-xs transition';
+      btn.textContent = ver.label;
+      vBar.appendChild(btn);
+    });
+
+    if (isStudio) {
+      document.getElementById('top-bar').classList.add('hidden');
+      document.getElementById('version-bar').classList.add('hidden');
+      document.getElementById('controls').classList.add('opacity-15', 'hover:opacity-100', 'transition');
+      document.getElementById('studio-badge').classList.remove('hidden');
+    }
+
+    window.SIM_AUDIO = {
+      enabled: true,
+      ctx: null,
+      playNote(freq) {
+        if (!this.enabled) return;
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        gain.gain.setValueAtTime(0.10, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.25);
+      }
+    };
+
+    document.getElementById('btn-sound').onclick = (e) => {
+      window.SIM_AUDIO.enabled = !window.SIM_AUDIO.enabled;
+      e.target.textContent = `Звук: ${window.SIM_AUDIO.enabled ? 'ВКЛ' : 'ВЫКЛ'}`;
+    };
+
+    const s = document.createElement('script');
+    s.src = current.script;
+    document.body.appendChild(s);
+  </script>
+</body>
+
+</html>
