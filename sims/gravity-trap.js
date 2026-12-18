@@ -141,14 +141,21 @@
     ctx.fill();
   }
 
-  function loop() {
-    update();
-    draw();
+  let lastTime = 0;
+  function loop(timestamp) {
     requestAnimationFrame(loop);
+    if (!lastTime) lastTime = timestamp;
+    const elapsed = timestamp - lastTime;
+    // Ограничиваем шаг физики строго 60 кадрами в секунду (16.6 мс), даже на 120 Гц экранах iPhone
+    if (elapsed >= 16) {
+      lastTime = timestamp - (elapsed % 16);
+      update();
+      draw();
+    }
   }
 
   document.getElementById('btn-reset').onclick = init;
   window.addEventListener('resize', resizeCanvas);
   init();
-  loop();
+  requestAnimationFrame(loop);
 })();

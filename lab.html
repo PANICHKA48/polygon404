@@ -113,7 +113,26 @@
         osc.stop(this.ctx.currentTime + 0.25);
       }
     };
-
+    
+    // Разблокировка звука на iOS (Safari / Telegram) при первом касании экрана
+    function unlockIOSAudio() {
+      if (!window.SIM_AUDIO.ctx) {
+        window.SIM_AUDIO.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (window.SIM_AUDIO.ctx.state === 'suspended') {
+        window.SIM_AUDIO.ctx.resume();
+      }
+      // Проигрываем микро-импульс тишины, чтобы iOS перевёл аудио-канал в активный режим
+      const buf = window.SIM_AUDIO.ctx.createBuffer(1, 1, 22050);
+      const src = window.SIM_AUDIO.ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(window.SIM_AUDIO.ctx.destination);
+      src.start(0);
+      document.removeEventListener('touchstart', unlockIOSAudio);
+      document.removeEventListener('click', unlockIOSAudio);
+    }
+    document.addEventListener('touchstart', unlockIOSAudio, { passive: true });
+    document.addEventListener('click', unlockIOSAudio);
     document.getElementById('btn-sound').onclick = (e) => {
       window.SIM_AUDIO.enabled = !window.SIM_AUDIO.enabled;
       e.target.textContent = `Звук: ${window.SIM_AUDIO.enabled ? 'ВКЛ' : 'ВЫКЛ'}`;
