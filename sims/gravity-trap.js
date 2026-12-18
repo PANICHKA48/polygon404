@@ -2,7 +2,7 @@
   const canvas = document.getElementById('sim-canvas');
   const ctx = canvas.getContext('2d');
   const VER = window.SIM_VERSION || 1;
-  let W, H, cx, cy, ringR, ball, bounces, trail, laserAngle, laserCooldown, soundCooldown;
+  let W, H, cx, cy, ringR, ball, bounces, trail, laserAngle, laserCooldown, soundCooldown, gravDir;
   const NOTES = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
 
   function playSoft(freq) {
@@ -21,6 +21,7 @@
     bounces = 0;
     laserAngle = 0;
     laserCooldown = 0;
+    gravDir = 1;
     soundCooldown = 0;
     trail = [];
     ball = { x: cx + 45, y: cy - 85, vx: 4.5, vy: 1.5, r: 18, hue: 25 };
@@ -30,7 +31,7 @@
     if (soundCooldown > 0) soundCooldown--;
     if (laserCooldown > 0) laserCooldown--;
 
-    ball.vy += 0.28; // Более плавная гравитация
+    ball.vy += 0.28 * gravDir; // Более плавная гравитация
     ball.x += ball.vx;
     ball.y += ball.vy;
 
