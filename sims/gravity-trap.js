@@ -2,46 +2,59 @@
   const canvas = document.getElementById('sim-canvas');
   const ctx = canvas.getContext('2d');
   const VER = window.SIM_VERSION || 1;
-  let W, H, cx, cy, ringR, ball, bounces, trail, laserAngle, laserCooldown, soundCooldown, gravDir;
+  let W, H, cx, cy, ringR, ball, bounces, trail, laserAngle, laserCooldown, soundCooldown;
   const NOTES = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
 
   function playSoft(freq) {
     if (soundCooldown > 0) return;
-    soundCooldown = 5; // Не чаще 12 нот в секунду — уши не устают
+    soundCooldown = 5;
     window.SIM_AUDIO.playNote(freq);
   }
 
-  function init() {
+  function resizeCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = canvas.width = canvas.offsetWidth * dpr;
-    H = canvas.height = canvas.offsetHeight * dpr;
+    const newW = canvas.offsetWidth * dpr;
+    const newH = canvas.offsetHeight * dpr;
+    if (!newW || !newH) return;
+    W = canvas.width = newW;
+    H = canvas.height = newH;
     cx = W / 2;
     cy = H / 2 + 30;
     ringR = W * 0.41;
+  }
+
+  function init() {
+    resizeCanvas();
     bounces = 0;
     laserAngle = 0;
     laserCooldown = 0;
-    gravDir = 1;
     soundCooldown = 0;
     trail = [];
     ball = { x: cx + 45, y: cy - 85, vx: 4.5, vy: 1.5, r: 18, hue: 25 };
+  }
+
+  function clampSpeed() {
+    const speed = Math.hypot(ball.vx, ball.vy);
+    if (speed > 22) {
+      ball.vx = (ball.vx / speed) * 22;
+      ball.vy = (ball.vy / speed) * 22;
+    }
   }
 
   function update() {
     if (soundCooldown > 0) soundCooldown--;
     if (laserCooldown > 0) laserCooldown--;
 
-    ball.vy += 0.28 * gravDir; // Более плавная гравитация
+    ball.vy += 0.28; // Обычная гравитация вниз, как на 1-м дне
     ball.x += ball.vx;
     ball.y += ball.vy;
 
     trail.push({ x: ball.x, y: ball.y, r: ball.r, hue: ball.hue });
     if (trail.length > 20) trail.shift();
 
-    // День 2+: непробиваемый вращающийся лазер, переворачивающий гравитацию
+    // День 2+: просто непробиваемый вращающийся лазер-отбойник
     if (VER >= 2) {
-      if (laserCooldown > 0) laserCooldown--;
-      laserAngle += 0.016;
+      laserAngle += 0.015;
       const lx = cx + Math.cos(laserAngle) * ringR;
       const ly = cy + Math.sin(laserAngle) * ringR;
       const dxL = lx - cx, dyL = ly - cy;
@@ -50,20 +63,19 @@
       const distToLaser = Math.hypot(ball.x - nearX, ball.y - nearY);
 
       if (distToLaser <= ball.r + 5) {
-        // Выталкиваем шар из луча, чтобы он никогда не проходил сквозь него
         const pushX = distToLaser > 0 ? (ball.x - nearX) / distToLaser : -Math.sin(laserAngle);
         const pushY = distToLaser > 0 ? (ball.y - nearY) / distToLaser : Math.cos(laserAngle);
         ball.x = nearX + pushX * (ball.r + 6);
         ball.y = nearY + pushY * (ball.r + 6);
 
         const dot = ball.vx * pushX + ball.vy * pushY;
-        ball.vx = (ball.vx - 2 * dot * pushX) * 1.02;
-        ball.vy = (ball.vy - 2 * dot * pushY) * 1.02;
+        ball.vx = ball.vx - 2 * dot * pushX;
+        ball.vy = ball.vy - 2 * dot * pushY;
+        clampSpeed();
 
         if (laserCooldown === 0) {
-          laserCooldown = 15;
-          gravDir *= -1; // Переворот гравитации!
-          ball.hue = (ball.hue + 60) % 360;
+          laserCooldown = 12;
+          ball.hue = (ball.hue + 45) % 360;
           playSoft(659.25);
         }
       }
@@ -80,15 +92,9 @@
       ball.y = cy + ny * (ringR - ball.r);
 
       const dot = ball.vx * nx + ball.vy * ny;
-      // Плавный разгон 1.2% вместо 2.5% — ролик длится идеальные 20–25 сек
-      ball.vx = (ball.vx - 2 * dot * nx) * 1.012 + (Math.random() - 0.5) * 1.5;
+      ball.vx = (ball.vx - 2 * dot * nx) * 1.012 + (Math.random() - 0.5) * 1.4;
       ball.vy = (ball.vy - 2 * dot * ny) * 1.012;
-
-      const speed = Math.hypot(ball.vx, ball.vy);
-      if (speed > 22) {
-        ball.vx = (ball.vx / speed) * 22;
-        ball.vy = (ball.vy / speed) * 22;
-      }
+      clampSpeed();
 
       bounces++;
       ball.hue = (ball.hue + 10) % 360;
@@ -142,7 +148,7 @@
   }
 
   document.getElementById('btn-reset').onclick = init;
-  window.addEventListener('resize', init);
+  window.addEventListener('resize', resizeCanvas);
   init();
   loop();
 })();
